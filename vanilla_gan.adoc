@@ -1,0 +1,28 @@
+= Analysis on Vanilla GAN
+In this article, I want to share some characteristics of GANs and practical tricks that help stabilize the training procedure.
+
+== Brief Introduction
+Generative adversarial networks(GANs) is the one of the most powerful generative models. 
+GANs are used to generate high resolution realistic images.
+
+
+== Drawbacks of GANs
+1. Unstable Convergence
+2. Mode Collapse
+    Different resutls under same hyperparameter.
+
+## Training tricks that help stabilize the training procedure
+## 1. input normalize
+
+
+## 2. Use tanh as activation in last layer of generator
+
+
+## 3. Influence of loss mode
+
+
+## 4. Batchnormalization
+
+## References
+
+1. 
