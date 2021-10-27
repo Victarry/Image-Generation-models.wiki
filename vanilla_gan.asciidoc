@@ -10,13 +10,10 @@ Generative adversarial networks(GANs) are one of the most powerful generative mo
 
 Typically, GANs consist of one generator that generates fake images from a prior distribution like gaussian and one discriminator that distinguishs real images vs. fake images.
 These two networks are updated alternatively to optimize the following objective:
-[stem]
-++++
-\min _{G} \max _{D} V(D, G)=\mathbb{E}_{\boldsymbol{x} \sim p_{\text {data }}(\boldsymbol{x})}[\log D(\boldsymbol{x})]+\mathbb{E}_{\boldsymbol{z} \sim p_{\boldsymbol{z}}}(\boldsymbol{z})[\log (1-D(G(\boldsymbol{z})))]
-++++
+image:assets/vanilla_gan/f1.png[]
 (Note the discriminator is in the inner loop.)
 
-In practice, the generator is to maximize stem:[\log D(G(\boldsymbol{z}))] instead of minimize stem:[\log (1-D(G(z)))] to prevent vanish gradient and speed up the traning procedure.
+In practice, the generator is to maximize image:assets/vanilla_gan/f2.png[] instead of minimize image:assets/vanilla_gan/f3.png[]  to prevent vanish gradient and speed up the traning procedure.
 
 == Drawbacks of GANs
 While GANs can be used to generate realistic images, they are not stable to convergence. It's often required to carefully tune the hyperparameters of the networks to make the generator converge.
@@ -40,7 +37,6 @@ For each experiment, i set learning rate of generator and discrimnator from 1e-3
 === MLP network without batchnorm
 The command to run this experiment is:
 
-.
 [source, bash]
 ----
 python run.py -m model=gan datamodule=mnist networks=mlp networks.encoder.batch_norm=false networks.decoder.batch_norm=false model.lrG=1e-3,5e-4,1e-4 model.lrD=1e-3,5e-4,1e-4 exp_name='noBN_lrG_${model.lrG}_lrD_${model.lrD}'
@@ -53,24 +49,105 @@ The experiments resutls is shown in the following table.
 
 [cols="h, 1, 1, 1"]
 |====
-|lrG, lrD|1e-3|5e-4|1e-4
+|learning rate|lrD=1e-3|lrD=5e-4|lrD=1e-4
 
-|le-3
+|lrG=le-3
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.001.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.0005.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.0001.jpg[width=300px]
 
-|5e-4
+|lrG=5e-4
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.001.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.0005.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.0001.jpg[width=300px]
 
-|1e-4
+|lrG=1e-4
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.001.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.0005.jpg[width=300px]
 |image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.0001.jpg[width=300px]
-|===
+|====
 
-As you can see, only the left top 4 experiments generate high quality images. While other experiments do not converge to a meaningul result or has the mode collapse problem which only generates digits 1. If your GANs don't converges, first try to tune the learning rate of generator and discriminator when you are sure there are no bugs in your code.
+As you can see, only the left top 4 experiments generate high quality images. While other experiments do not converge to a meaningul result or suffer the mode collapse problem which only generates digits 1. If your GANs don't converges, first try to tune the learning rate of generator and discriminator when you are sure there are no bugs in your code.
+
+=== MLP network with batchnorm
+
+[source, bash]
+----
+python run.py -m model=gan datamodule=mnist networks=mlp model.lrG=1e-3,5e-4,1e-4 model.lrD=1e-3,5e-4,1e-4 exp_name='mlp_lrG_${model.lrG}_lrD_${model.lrD}'
+----
+
+[cols="h, 1, 1, 1"]
+|====
+|learning rate|lrD=1e-3|lrD=5e-4|lrD=1e-4
+
+|lrG=le-3
+|image:assets/vanilla_gan/mlp/lrG_0.001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.001_lrD_0.0001.jpg[width=300px]
+
+|lrG=5e-4
+|image:assets/vanilla_gan/mlp/lrG_0.0005_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.0005_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.0005_lrD_0.0001.jpg[width=300px]
+
+|lrG=1e-4
+|image:assets/vanilla_gan/mlp/lrG_0.0001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.0001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp/lrG_0.0001_lrD_0.0001.jpg[width=300px]
+|====
+
+=== Convolution Network without batchnorm
+
+[source, bash]
+----
+python run.py -m model=gan datamodule=mnist networks=conv_mnist networks.encoder.batch_norm=false networks.decoder.batch_norm=false model.lrG=1e-3,5e-4,1e-4 model.lrD=1e-3,5e-4,1e-4 exp_name='conv_noBN_lrG_${model.lrG}_lrD_${model.lrD}'
+----
+
+|====
+|learning rate|lrD=1e-3|lrD=5e-4|lrD=1e-4
+
+|lrG=le-3
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.001_lrD_0.0001.jpg[width=300px]
+
+|lrG=5e-4
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0005_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0005_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0005_lrD_0.0001.jpg[width=300px]
+
+|lrG=1e-4
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_no_bn/noBN_lrG_0.0001_lrD_0.0001.jpg[width=300px]
+|====
+
+=== Convolution Network with batchnorm
+[source,bash]
+----
+python run.py -m model=gan datamodule=mnist networks=conv_mnist model.lrG=1e-3,5e-4,1e-4 model.lrD=1e-3,5e-4,1e-4 exp_name='Conv_bn_lrG_{model.lrG}_lrD_{model.lrD}'
+----
+
+|====
+|learning rate|lrD=1e-3|lrD=5e-4|lrD=1e-4
+
+|lrG=le-3
+|image:assets/vanilla_gan/conv_bn/lrG_0.001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.001_lrD_0.0001.jpg[width=300px]
+
+|lrG=5e-4
+|image:assets/vanilla_gan/conv_bn/lrG_0.0005_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.0005_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.0005_lrD_0.0001.jpg[width=300px]
+
+|lrG=1e-4
+|image:assets/vanilla_gan/conv_bn/lrG_0.0001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.0001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/conv_bn/lrG_0.0001_lrD_0.0001.jpg[width=300px]
+|====
+
+It can be observed that with batch normalization, GANs much more stable with different learning rates.
+
 
 == References
