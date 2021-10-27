@@ -1,28 +1,76 @@
 = Analysis on Vanilla GAN
+Zhenhuan Liu
+:stem: latexmath
+
 In this article, I want to share some characteristics of GANs and practical tricks that help stabilize the training procedure.
+Especially, it's easy to conduct corresponding experiments with the code in this repository. Corresponding code is in https://github.com/Victarry/Generative-models/blob/main/src/models/gan.py[gan.py].
 
 == Brief Introduction
-Generative adversarial networks(GANs) is the one of the most powerful generative models. 
-GANs are used to generate high resolution realistic images.
+Generative adversarial networks(GANs) are one of the most powerful generative models. GANs are able to generate high resolution realistic images.
 
+Typically, GANs consist of one generator that generates fake images from a prior distribution like gaussian and one discriminator that distinguishs real images vs. fake images.
+These two networks are updated alternatively to optimize the following objective:
+[stem]
+++++
+\min _{G} \max _{D} V(D, G)=\mathbb{E}_{\boldsymbol{x} \sim p_{\text {data }}(\boldsymbol{x})}[\log D(\boldsymbol{x})]+\mathbb{E}_{\boldsymbol{z} \sim p_{\boldsymbol{z}}}(\boldsymbol{z})[\log (1-D(G(\boldsymbol{z})))]
+++++
+(Note the discriminator is in the inner loop.)
+
+In practice, the generator is to maximize stem:[\log D(G(\boldsymbol{z}))] instead of minimize stem:[\log (1-D(G(z)))] to prevent vanish gradient and speed up the traning procedure.
 
 == Drawbacks of GANs
-1. Unstable Convergence
-2. Mode Collapse
-    Different resutls under same hyperparameter.
+While GANs can be used to generate realistic images, they are not stable to convergence. It's often required to carefully tune the hyperparameters of the networks to make the generator converge.
+Another common problem of GANs is mode collapse, which means only a part of training images can be generated.
 
-## Training tricks that help stabilize the training procedure
-## 1. input normalize
+Some drawbacks of GANs can be summarized as follows:
+1. Sensitive to learning rate
+2. Sensitive to model complexity.
+3. Mode collapse.
+4. Requires enough data.
 
+== Training tricks that help stabilize the training procedure
+1. Use fully convolutional architecture.
+2. Normalize input value to [-1, 1] and use tanh as activation in last layer of generator.
+3. Use batch normalization in both generator and discrminator.
 
-## 2. Use tanh as activation in last layer of generator
+== Experiments
+In this article, I conduct these experiments on MNIST for 20 epochs for efficiency.
+For each experiment, i set learning rate of generator and discrimnator from 1e-3, 5e-4, 1e-4 with different combinations.
 
+=== MLP network without batchnorm
+The command to run this experiment is:
 
-## 3. Influence of loss mode
+.
+[source, bash]
+----
+python run.py -m model=gan datamodule=mnist networks=mlp networks.encoder.batch_norm=false networks.decoder.batch_norm=false model.lrG=1e-3,5e-4,1e-4 model.lrD=1e-3,5e-4,1e-4 exp_name='noBN_lrG_${model.lrG}_lrD_${model.lrD}'
+----
 
+The `-m` option means running all experiments with combinations of different lrG and lrD at the same time.
+You can also conduct experiemnts on other datasets like celeba by simply setting `datamodule=celeba`.
 
-## 4. Batchnormalization
+The experiments resutls is shown in the following table.
 
-## References
+[cols="h, 1, 1, 1"]
+|====
+|lrG, lrD|1e-3|5e-4|1e-4
 
-1. 
+|le-3
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.001_lrD_0.0001.jpg[width=300px]
+
+|5e-4
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0005_lrD_0.0001.jpg[width=300px]
+
+|1e-4
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.001.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.0005.jpg[width=300px]
+|image:assets/vanilla_gan/mlp_no_bn/mlp+noBN_lrG_0.0001_lrD_0.0001.jpg[width=300px]
+|===
+
+As you can see, only the left top 4 experiments generate high quality images. While other experiments do not converge to a meaningul result or has the mode collapse problem which only generates digits 1. If your GANs don't converges, first try to tune the learning rate of generator and discriminator when you are sure there are no bugs in your code.
+
+== References
